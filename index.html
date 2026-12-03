@@ -1,0 +1,2466 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1E3F20" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="application-name" content="Naturalis Campo" />
+  <title>Naturalis Campo — App Android &amp; Desktop (Martano, Salento)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%231E3F20'/%3E%3Crect x='8' y='8' width='112' height='112' rx='22' fill='none' stroke='%23C68B59' stroke-width='6'/%3E%3Ctext x='64' y='86' font-family='sans-serif' font-size='72' font-weight='bold' fill='%23FFFFFF' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E" />
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    :root {
+      --forest: #1E3F20;
+      --forest-dark: #142B16;
+      --sage: #3A6B35;
+      --sage-light: #E8F0E6;
+      --sand: #F6F4EE;
+      --sand-dark: #EAE5D9;
+      --terracotta: #C68B59;
+      --terracotta-dark: #A66E3E;
+      --white: #FFFFFF;
+      --text: #1B241C;
+      --text-muted: #556356;
+      --border: #D5D0C3;
+      --danger: #B9382C;
+      --danger-bg: #FDECEB;
+      --warning: #C47D15;
+      --warning-bg: #FEF5E6;
+      --success: #2A6F37;
+      --success-bg: #E7F4EA;
+      --shadow: 0 2px 8px rgba(30, 63, 32, 0.08);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Roboto", "Segoe UI", Helvetica, Arial, sans-serif;
+      background-color: var(--sand);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 76px;
+    }
+
+    /* Storage Warning Banner for Android Content:// viewers */
+    #storage-warning-banner {
+      display: none;
+      background: #FEF3C7;
+      color: #78350F;
+      border-bottom: 2px solid #F59E0B;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--forest) 0%, var(--forest-dark) 100%);
+      color: var(--white);
+      padding: 12px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.18);
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--sage);
+      border: 2px solid var(--terracotta);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 19px;
+      color: var(--white);
+      flex-shrink: 0;
+    }
+    .brand-text h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge-roc {
+      background: var(--terracotta);
+      color: var(--white);
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .brand-text p {
+      font-size: 0.74rem;
+      color: #CBE0CC;
+    }
+    .header-actions {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .btn-header {
+      background: rgba(255,255,255,0.14);
+      color: var(--white);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 36px;
+    }
+    .btn-header:active { background: rgba(255,255,255,0.28); }
+
+    /* Navigation Tabs */
+    nav.main-nav {
+      background: var(--white);
+      border-bottom: 2px solid var(--sand-dark);
+      position: sticky;
+      top: 64px;
+      z-index: 990;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    nav.main-nav::-webkit-scrollbar { display: none; }
+    .nav-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      padding: 0 8px;
+      gap: 2px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 12px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 46px;
+    }
+    .tab-btn.active {
+      color: var(--forest);
+      border-bottom-color: var(--terracotta);
+      background: #FAF8F2;
+    }
+    .tab-badge {
+      background: var(--danger);
+      color: var(--white);
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 99px;
+      font-weight: 800;
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 12px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Cards & Layout */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--sand-dark);
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--forest);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 860px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* Touch-Friendly Forms for Android */
+    .form-group { margin-bottom: 12px; }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--forest);
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="number"], input[type="date"], select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      font-size: 16px; /* Prevents iOS/Android auto-zoom on focus */
+      background: var(--white);
+      color: var(--text);
+      font-family: inherit;
+      min-height: 44px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--sage);
+      box-shadow: 0 0 0 3px rgba(58, 107, 53, 0.15);
+    }
+    textarea { resize: vertical; min-height: 80px; }
+
+    /* Camera Action Button for Android */
+    .camera-upload-box {
+      border: 2px dashed var(--sage);
+      background: var(--sage-light);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: var(--forest);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .camera-upload-box:active { background: #D7E6D4; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 16px;
+      border-radius: 9px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      min-height: 44px;
+      transition: transform 0.08s, background 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--forest); color: var(--white); }
+    .btn-accent { background: var(--terracotta); color: var(--white); }
+    .btn-outline {
+      background: var(--white);
+      color: var(--forest);
+      border: 1.5px solid var(--forest);
+    }
+    .btn-danger { background: var(--danger); color: var(--white); }
+    .btn-sm { padding: 7px 11px; font-size: 0.8rem; min-height: 36px; }
+    .btn-block { width: 100%; }
+
+    /* Chips */
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .chip {
+      background: var(--sand);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 11px;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 34px;
+    }
+    .chip.selected {
+      background: var(--forest);
+      color: var(--white);
+      border-color: var(--forest);
+    }
+
+    /* Map Section */
+    .map-layout {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .map-layout { grid-template-columns: 1fr; }
+    }
+    #farm-map {
+      width: 100%;
+      height: 500px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      z-index: 1;
+      background: #DCE5D8;
+    }
+    @media (max-width: 640px) {
+      #farm-map { height: 370px; }
+    }
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .draw-banner {
+      background: var(--warning-bg);
+      border: 1.5px solid var(--warning);
+      color: #6E4406;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .gps-banner {
+      background: var(--sage-light);
+      border: 1.5px solid var(--sage);
+      color: var(--forest);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+    .zone-list-item {
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      background: var(--white);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+    }
+    .zone-list-item.active {
+      border-color: var(--forest);
+      background: var(--sage-light);
+    }
+    .zone-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Status & Severity Pills */
+    .pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .pill-open { background: var(--danger-bg); color: var(--danger); }
+    .pill-mon { background: var(--warning-bg); color: var(--warning); }
+    .pill-done { background: var(--success-bg); color: var(--success); }
+    .pill-cat { background: var(--sage-light); color: var(--forest); }
+
+    /* Report Cards */
+    .report-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: var(--white);
+      margin-bottom: 12px;
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .report-card { grid-template-columns: 1fr; }
+    }
+    .report-thumb {
+      width: 100%;
+      height: 130px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+      background: var(--sand);
+    }
+    .report-no-photo {
+      width: 100%;
+      height: 90px;
+      border-radius: 8px;
+      border: 1px dashed var(--border);
+      background: var(--sand);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      text-align: center;
+      padding: 8px;
+    }
+    .agronomist-box {
+      background: #F4F7F2;
+      border-left: 3px solid var(--sage);
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-top: 8px;
+    }
+
+    /* Turf Sector Cards */
+    .turf-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .turf-card {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+    }
+    .turf-card.selected {
+      border-color: var(--sage);
+      background: var(--sage-light);
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--sand-dark);
+      text-align: left;
+    }
+    th {
+      background: var(--sand);
+      color: var(--forest);
+      font-weight: 700;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.68);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--white);
+      border-radius: 12px;
+      max-width: 540px;
+      width: 100%;
+      padding: 16px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    @keyframes pulseBorder {
+      0% { box-shadow: 0 0 0 0 rgba(198, 139, 89, 0.7); }
+      70% { box-shadow: 0 0 0 12px rgba(198, 139, 89, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(198, 139, 89, 0); }
+    }
+    .pulse-highlight {
+      animation: pulseBorder 1.4s ease-out 2;
+      border-color: var(--terracotta) !important;
+    }
+
+    @media print {
+      header, nav.main-nav, .no-print, button, .btn { display: none !important; }
+      body { background: #FFF; padding: 0; }
+      .tab-panel { display: block !important; page-break-after: always; }
+      #tab-mappa { display: none !important; }
+      .card { box-shadow: none; border: 1px solid #CCC; }
+    }
+  </style>
+  <link rel="manifest" href="manifest.json" />
+  <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}</script>
+</head>
+<body>
+
+<div id="storage-warning-banner">
+  ⚠️ Stai visualizzando il file in un'anteprima limitata: per salvare foto e dati in modo permanente su Android, apri questo file con <strong>Google Chrome</strong> o esporta spesso il <strong>Backup JSON</strong>.
+</div>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-logo">N</div>
+      <div class="brand-text">
+        <h1>Naturalis — Campo &amp; Agronomia <span class="badge-roc">BIO / ROC</span></h1>
+        <p>Azienda Agricola &amp; Resort • Martano (Salento)</p>
+      </div>
+    </div>
+    <div class="header-actions no-print">
+      <button class="btn-header" onclick="exportAllJSON()" title="Invia rilievi via WhatsApp/Email">📤 Invia / Backup</button>
+      <button class="btn-header" onclick="document.getElementById('import-json-input').click()" title="Carica dati o mappa">📥 Importa</button>
+      <input type="file" id="import-json-input" accept=".json" style="display:none" onchange="importAllJSON(event)" />
+      <button class="btn-header" onclick="exportCSV()">📊 CSV</button>
+      <button class="btn-header" onclick="window.print()">🖨️ PDF</button>
+    </div>
+  </div>
+</header>
+
+<nav class="main-nav no-print">
+  <div class="nav-inner">
+    <button class="tab-btn active" data-tab="tab-mappa" onclick="switchTab('tab-mappa')">🗺️ Mappa</button>
+    <button class="tab-btn" data-tab="tab-segnalazioni" onclick="switchTab('tab-segnalazioni')">📸 Segnalazioni <span class="tab-badge" id="open-alerts-badge">0</span></button>
+    <button class="tab-btn" data-tab="tab-prato" onclick="switchTab('tab-prato')">🌱 Prato</button>
+    <button class="tab-btn" data-tab="tab-quaderno" onclick="switchTab('tab-quaderno')">📒 Quaderno</button>
+    <button class="tab-btn" data-tab="tab-miscele" onclick="switchTab('tab-miscele')">🧪 Miscele</button>
+  </div>
+</nav>
+
+<main>
+  <!-- ==================== TAB 1: MAPPA AZIENDALE ==================== -->
+  <section id="tab-mappa" class="tab-panel active">
+    <div id="gps-inside-banner" class="gps-banner">
+      <span id="gps-inside-text">📍 Ti trovi nell'appezzamento: —</span>
+      <button class="btn btn-primary btn-sm" id="gps-inside-action">+ Segnala Qui</button>
+    </div>
+
+    <div id="draw-mode-banner" class="draw-banner">
+      <div>
+        ✏️ <strong>Disegno Confini:</strong> Tocca la mappa per i vertici.
+        <span id="draw-stats" style="margin-left:6px; color:var(--forest);">Vertici: 0 | 0 m²</span>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-outline btn-sm" onclick="undoDrawVertex()">↩️ Annulla</button>
+        <button class="btn btn-primary btn-sm" onclick="openSavePolygonModal()">✅ Salva</button>
+        <button class="btn btn-danger btn-sm" onclick="cancelDrawing()">✖</button>
+      </div>
+    </div>
+
+    <div class="map-layout">
+      <div class="card" style="margin-bottom:0;">
+        <div class="map-toolbar">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="locateOperator()">📍 Dove sono (GPS)</button>
+            <button class="btn btn-accent btn-sm" onclick="startDrawing()">✏️ + Disegna Zona</button>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="exportGeoJSON()">⬇️ GeoJSON</button>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('import-geojson-input').click()">⬆️ GeoJSON</button>
+            <input type="file" id="import-geojson-input" accept=".json,.geojson" style="display:none" onchange="importGeoJSON(event)" />
+          </div>
+        </div>
+
+        <div class="chips-wrap" style="margin-bottom:10px;">
+          <button class="chip selected" data-mapfilter="ALL" onclick="setMapFilter('ALL', this)">Tutti</button>
+          <button class="chip" data-mapfilter="ALERTS" onclick="setMapFilter('ALERTS', this)">⚠️ Criticità</button>
+          <button class="chip" data-mapfilter="Colture" onclick="setMapFilter('Colture', this)">🌿 Colture</button>
+          <button class="chip" data-mapfilter="Prato Resort" onclick="setMapFilter('Prato Resort', this)">🌱 Prati</button>
+        </div>
+
+        <div id="farm-map"></div>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">
+          💡 Tocca un campo sulla mappa satellitare per aprire subito la scheda segnalazione con foto e GPS.
+        </p>
+      </div>
+
+      <div>
+        <div class="card" id="selected-plot-card">
+          <div class="card-header">
+            <span class="card-title" id="sel-plot-title">📍 Seleziona un campo sulla mappa</span>
+          </div>
+          <div id="sel-plot-body">
+            <p style="font-size:0.86rem; color:var(--text-muted);">
+              Tocca un poligono sulla mappa oppure scegli dalla lista qui sotto per vedere lo stato del campo e avviare una segnalazione.
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📋 Appezzamenti &amp; Settori Prato</span>
+          </div>
+          <div id="map-zones-list" style="max-height: 300px; overflow-y: auto;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: SEGNALAZIONI & FOTO CAMPO ==================== -->
+  <section id="tab-segnalazioni" class="tab-panel">
+    <div class="grid-2">
+      <div class="card" id="report-form-card">
+        <div class="card-header">
+          <span class="card-title">📸 Nuova Segnalazione di Campo</span>
+          <span class="pill pill-cat">Foto + GPS</span>
+        </div>
+
+        <form id="report-form" onsubmit="submitReport(event)">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="rep-plot">Appezzamento / Settore *</label>
+              <select id="rep-plot" required onchange="onReportPlotChange()"></select>
+            </div>
+            <div class="form-group">
+              <label for="rep-crop">Coltura *</label>
+              <select id="rep-crop" required>
+                <option value="Aloe vera in Serra">Aloe vera in Serra</option>
+                <option value="Aloe vera Pieno Campo">Aloe vera Pieno Campo</option>
+                <option value="Gramignone (Stenotaphrum secundatum)">Gramignone (Tappeto Erboso)</option>
+                <option value="Lavanda">Lavanda</option>
+                <option value="Agrumi">Agrumi</option>
+                <option value="Vite">Vite</option>
+                <option value="Olivo">Olivo</option>
+                <option value="Melograno & Fico">Melograno &amp; Fico</option>
+                <option value="Orto & Officinali">Orto &amp; Officinali</option>
+                <option value="Altro">Altro</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="rep-category">Categoria Problematica *</label>
+              <select id="rep-category" required onchange="renderSymptomChips()">
+                <option value="Fitopatologia">🦠 Fitopatologia (Funghi / Batteri)</option>
+                <option value="Parassiti">🐛 Parassiti &amp; Insetti</option>
+                <option value="Troppo Caldo">☀️ Troppo Caldo / Scottature</option>
+                <option value="Troppo Freddo">❄️ Troppo Freddo / Gelate</option>
+                <option value="Stress Idrico/Nutrizionale">💧 Stress Idrico / Nutrizionale</option>
+                <option value="Danni Meccanici">🔧 Danni Meccanici / Irrigazione</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="rep-severity">Gravità *</label>
+              <select id="rep-severity" required>
+                <option value="Bassa">🟢 Bassa</option>
+                <option value="Media" selected>🟠 Media</option>
+                <option value="Alta">🔴 Alta / Urgente</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Sintomi Rapidi (tocca per inserire)</label>
+            <div id="symptom-chips" class="chips-wrap"></div>
+          </div>
+
+          <div class="form-group">
+            <label>Foto del Problema *</label>
+            <label for="rep-photo" class="camera-upload-box">
+              <span style="font-size:1.4rem;">📷</span>
+              <span>Scatta Foto con Fotocamera o Scegli da Galleria</span>
+            </label>
+            <input type="file" id="rep-photo" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoUpload(event, 'rep-photo-preview', 'rep-photo-data')" />
+            <input type="hidden" id="rep-photo-data" />
+            <div id="rep-photo-preview" style="margin-top:8px;"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="rep-gps">Coordinate GPS</label>
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="rep-gps" placeholder="Lat, Lng" />
+                <button type="button" class="btn btn-outline btn-sm" onclick="fillCurrentGPS('rep-gps')">📍 GPS</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="rep-operator">Operatore</label>
+              <input type="text" id="rep-operator" placeholder="Nome" value="Squadra Campo" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="rep-notes">Descrizione Sintomi &amp; Note *</label>
+            <textarea id="rep-notes" required placeholder="Descrivi cosa hai osservato in campo..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">💾 Salva Segnalazione</button>
+        </form>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📋 Rilievi &amp; Diagnosi Agronomiche</span>
+          </div>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <select id="filter-rep-status" onchange="renderReports()">
+              <option value="ALL">Tutti gli stati</option>
+              <option value="Aperta">🔴 Aperte</option>
+              <option value="In Monitoraggio">🟠 Monitoraggio</option>
+              <option value="Risolta">🟢 Risolte</option>
+            </select>
+            <select id="filter-rep-plot" onchange="renderReports()">
+              <option value="ALL">Tutti i campi</option>
+            </select>
+            <select id="filter-rep-cat" onchange="renderReports()">
+              <option value="ALL">Tutte le categorie</option>
+              <option value="Fitopatologia">Fitopatologia</option>
+              <option value="Parassiti">Parassiti</option>
+              <option value="Troppo Caldo">Troppo Caldo</option>
+              <option value="Troppo Freddo">Troppo Freddo</option>
+              <option value="Stress Idrico/Nutrizionale">Stress Idrico/Nutrizionale</option>
+              <option value="Danni Meccanici">Danni Meccanici</option>
+            </select>
+          </div>
+          <div id="reports-feed"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: PRATO & TAPPETI ERBOSI ==================== -->
+  <section id="tab-prato" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🌱 Settori Prato Resort (Gramignone)</span>
+      </div>
+      <div class="turf-grid" id="turf-sectors-grid"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card" id="turf-form-card">
+        <div class="card-header">
+          <span class="card-title">🛠️ Operatività Prato</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-mode-turf-alert" onclick="setTurfMode('alert')">📸 Anomalia</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-mode-turf-maint" onclick="setTurfMode('maint')">🚜 Manutenzione</button>
+          </div>
+        </div>
+
+        <form id="turf-alert-form" onsubmit="submitTurfAlert(event)">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="ta-sector">Settore Prato *</label>
+              <select id="ta-sector" required></select>
+            </div>
+            <div class="form-group">
+              <label for="ta-issue">Criticità Prato *</label>
+              <select id="ta-issue" required>
+                <option value="Fitopatologia (Rhizoctonia / Pythium)">🦠 Macchie fungine (Rhizoctonia / Pythium)</option>
+                <option value="Localized Dry Spot (LDS / Idrofobia)">🏜️ Localized Dry Spot (LDS / Chiazze secche)</option>
+                <option value="Ugelli ostruiti / Copertura irrigua">💦 Ugelli ostruiti / Irrigazione</option>
+                <option value="Compattamento & Calpestio">👣 Compattamento / Calpestio</option>
+                <option value="Stress Termico (Caldo / Freddo)">🌡️ Stress Termico</option>
+                <option value="Infestanti (Cyperus)">🌿 Infestanti (Cyperus)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="ta-severity">Gravità</label>
+              <select id="ta-severity">
+                <option value="Bassa">🟢 Bassa</option>
+                <option value="Media" selected>🟠 Media</option>
+                <option value="Alta">🔴 Alta</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="ta-gps">GPS Settore</label>
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="ta-gps" placeholder="GPS" />
+                <button type="button" class="btn btn-outline btn-sm" onclick="fillCurrentGPS('ta-gps')">📍 GPS</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Foto Anomalia Prato</label>
+            <label for="ta-photo" class="camera-upload-box">
+              <span>📷 Scatta Foto Prato</span>
+            </label>
+            <input type="file" id="ta-photo" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoUpload(event, 'ta-photo-preview', 'ta-photo-data')" />
+            <input type="hidden" id="ta-photo-data" />
+            <div id="ta-photo-preview" style="margin-top:6px;"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="ta-notes">Note Rilievo *</label>
+            <textarea id="ta-notes" required placeholder="Descrivi l'anomalia sul tappeto erboso..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-accent btn-block">📸 Salva Anomalia Prato</button>
+        </form>
+
+        <form id="turf-maint-form" style="display:none;" onsubmit="submitTurfMaint(event)">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="tm-sector">Settore Prato *</label>
+              <select id="tm-sector" required></select>
+            </div>
+            <div class="form-group">
+              <label for="tm-type">Intervento *</label>
+              <select id="tm-type" required>
+                <option value="Taglio & Mulching">✂️ Taglio &amp; Mulching</option>
+                <option value="Carotatura (Core Aeration)">🕳️ Carotatura</option>
+                <option value="Topdressing (Sabbia / Compost / Zeolite)">🏖️ Topdressing</option>
+                <option value="Arieggiatura / Verticut">梳 Arieggiatura</option>
+                <option value="Compost Tea / Trichoderma">🧪 Compost Tea / Trichoderma</option>
+                <option value="Concimazione Organica">🌱 Concimazione Organica</option>
+                <option value="Taratura Irrigatori">💦 Taratura Irrigatori</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="tm-date">Data *</label>
+              <input type="date" id="tm-date" required />
+            </div>
+            <div class="form-group">
+              <label for="tm-detail">Dettaglio (mm / m³ / dose)</label>
+              <input type="text" id="tm-detail" placeholder="es. Taglio 45 mm" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="tm-notes">Note</label>
+            <textarea id="tm-notes" placeholder="Note operative..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">✅ Registra Manutenzione</button>
+        </form>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🏖️ Calcolatore Topdressing</span>
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="td-area">Superficie (m²)</label>
+              <input type="number" id="td-area" value="1200" min="1" oninput="calcTopdressing()" />
+            </div>
+            <div class="form-group">
+              <label for="td-mm">Spessore (mm)</label>
+              <input type="number" id="td-mm" value="4" step="0.5" min="0.5" oninput="calcTopdressing()" />
+            </div>
+            <div class="form-group">
+              <label for="td-density">Densità (kg/L)</label>
+              <input type="number" id="td-density" value="1.45" step="0.05" min="0.5" oninput="calcTopdressing()" />
+            </div>
+          </div>
+          <div id="td-result" style="background:var(--sage-light); padding:10px 12px; border-radius:8px; font-weight:700; color:var(--forest);"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">💦 Calcolatore Irrigazione Settore</span>
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="irr-area">Superficie (m²)</label>
+              <input type="number" id="irr-area" value="1200" min="1" oninput="calcTurfIrrigation()" />
+            </div>
+            <div class="form-group">
+              <label for="irr-flow">Portata (L/min)</label>
+              <input type="number" id="irr-flow" value="140" min="1" oninput="calcTurfIrrigation()" />
+            </div>
+            <div class="form-group">
+              <label for="irr-mm">Target (mm)</label>
+              <input type="number" id="irr-mm" value="8" step="0.5" min="1" oninput="calcTurfIrrigation()" />
+            </div>
+          </div>
+          <div id="irr-result" style="background:var(--sage-light); padding:10px 12px; border-radius:8px; font-weight:700; color:var(--forest);"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📜 Storico Manutenzioni Prato</span>
+          </div>
+          <div id="turf-history-list" style="max-height:220px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: QUADERNO DI CAMPAGNA ==================== -->
+  <section id="tab-quaderno" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📒 Nuovo Intervento — Quaderno Bio / ROC</span>
+      </div>
+      <form id="logbook-form" onsubmit="submitLogbook(event)">
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="lb-date">Data *</label>
+            <input type="date" id="lb-date" required />
+          </div>
+          <div class="form-group">
+            <label for="lb-plot">Appezzamento *</label>
+            <select id="lb-plot" required></select>
+          </div>
+          <div class="form-group">
+            <label for="lb-crop">Coltura *</label>
+            <select id="lb-crop" required>
+              <option value="Aloe vera in Serra">Aloe vera in Serra</option>
+              <option value="Aloe vera Pieno Campo">Aloe vera Pieno Campo</option>
+              <option value="Gramignone">Gramignone</option>
+              <option value="Lavanda">Lavanda</option>
+              <option value="Agrumi">Agrumi</option>
+              <option value="Vite">Vite</option>
+              <option value="Olivo">Olivo</option>
+              <option value="Melograno & Fico">Melograno &amp; Fico</option>
+              <option value="Orto & Officinali">Orto &amp; Officinali</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="lb-type">Tipologia *</label>
+            <select id="lb-type" required>
+              <option value="Trattamento Fitosanitario Bio">🛡️ Trattamento Bio</option>
+              <option value="Biostimolante / Microrganismi">🧬 Biostimolante / Microrganismi</option>
+              <option value="Lancio Ausiliari Koppert">🐞 Ausiliari Koppert</option>
+              <option value="Concimazione Organica">🌱 Concimazione Organica</option>
+              <option value="Irrigazione">💧 Irrigazione</option>
+              <option value="Lavorazione / Potatura">✂️ Lavorazione / Potatura</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="lb-product">Prodotto / Input *</label>
+            <input type="text" id="lb-product" required placeholder="es. Zeolite chabasite + CTA" />
+          </div>
+          <div class="form-group">
+            <label for="lb-dose">Dose &amp; Volume</label>
+            <input type="text" id="lb-dose" placeholder="es. 3 kg/ha in 400 L" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Input Rapidi Naturalis</label>
+          <div class="chips-wrap">
+            <button type="button" class="chip" onclick="appendLogProduct('Zeolite chabasite micronizzata')">Zeolite chabasite</button>
+            <button type="button" class="chip" onclick="appendLogProduct('Compost Tea Aerato (CTA)')">Compost Tea Aerato</button>
+            <button type="button" class="chip" onclick="appendLogProduct('Trichoderma / Bacillus spp.')">Trichoderma / Bacillus</button>
+            <button type="button" class="chip" onclick="appendLogProduct('Sapone molle potassico')">Sapone molle</button>
+            <button type="button" class="chip" onclick="appendLogProduct('Chitosano cloridrato')">Chitosano</button>
+            <button type="button" class="chip" onclick="appendLogProduct('Ausiliari Koppert')">Ausiliari Koppert</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="lb-notes">Note Tecniche / ROC</label>
+          <input type="text" id="lb-notes" placeholder="pH, orario, carenza..." />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">📒 Registra nel Quaderno</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📑 Registro Storico</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <select id="filter-lb-plot" onchange="renderLogbook()" style="width:auto;">
+            <option value="ALL">Tutti i campi</option>
+          </select>
+          <select id="filter-lb-type" onchange="renderLogbook()" style="width:auto;">
+            <option value="ALL">Tutte le tipologie</option>
+            <option value="Trattamento Fitosanitario Bio">Trattamento Bio</option>
+            <option value="Biostimolante / Microrganismi">Biostimolante</option>
+            <option value="Lancio Ausiliari Koppert">Ausiliari Koppert</option>
+            <option value="Concimazione Organica">Concimazione</option>
+            <option value="Irrigazione">Irrigazione</option>
+            <option value="Lavorazione / Potatura">Lavorazione</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Campo</th>
+              <th>Coltura</th>
+              <th>Tipo</th>
+              <th>Prodotto</th>
+              <th>Dose</th>
+              <th>Note</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="logbook-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: CALCOLATORE MISCELE & BOTTE ==================== -->
+  <section id="tab-miscele" class="tab-panel">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🧪 Parametri Botte &amp; Superficie</span>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="mix-tank">Capacità Botte (Litri)</label>
+            <input type="number" id="mix-tank" value="400" min="1" oninput="calcMix()" />
+          </div>
+          <div class="form-group">
+            <label for="mix-vol">Volume Irrorazione (L/ha)</label>
+            <input type="number" id="mix-vol" value="500" min="1" oninput="calcMix()" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="mix-area">Superficie</label>
+            <input type="number" id="mix-area" value="1.20" step="0.01" min="0.001" oninput="calcMix()" />
+          </div>
+          <div class="form-group">
+            <label for="mix-area-unit">Unità</label>
+            <select id="mix-area-unit" onchange="calcMix()">
+              <option value="ha" selected>Ettari (ha)</option>
+              <option value="m2">Metri Quadri (m²)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card-header" style="margin-top:10px;">
+          <span class="card-title" style="font-size:0.95rem;">Prodotti in Miscela</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addMixProductRow()">+ Prodotto</button>
+        </div>
+        <div id="mix-products-container"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📊 Dosaggi Calcolati</span>
+        </div>
+        <div id="mix-summary-boxes" class="grid-2" style="margin-bottom:12px;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Prodotto</th>
+                <th>1 Botte Piena</th>
+                <th>Parziale</th>
+                <th>Totale Campo</th>
+              </tr>
+            </thead>
+            <tbody id="mix-results-tbody"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:14px;">
+          <button type="button" class="btn btn-primary btn-block" onclick="sendMixToLogbook()">📒 Trasferisci nel Quaderno</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Modal Salvataggio Nuova Zona Disegnata -->
+<div class="modal-backdrop" id="save-zone-modal">
+  <div class="modal-box">
+    <div class="card-header">
+      <span class="card-title">🗺️ Salva Nuovo Appezzamento</span>
+    </div>
+    <form onsubmit="confirmSaveDrawnZone(event)">
+      <div class="form-group">
+        <label for="nz-name">Nome Appezzamento / Serra *</label>
+        <input type="text" id="nz-name" required placeholder="es. Serra 5 Aloe" />
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="nz-cat">Categoria *</label>
+          <select id="nz-cat" required>
+            <option value="Colture">🌿 Colture Agricole</option>
+            <option value="Prato Resort">🌱 Prato Resort</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="nz-crop">Coltura *</label>
+          <input type="text" id="nz-crop" required value="Aloe vera in Serra" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Superficie Calcolata</label>
+        <input type="text" id="nz-area-display" readonly style="background:var(--sand); font-weight:700;" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+        <button type="button" class="btn btn-outline" onclick="closeModal('save-zone-modal')">Annulla</button>
+        <button type="submit" class="btn btn-primary">💾 Salva</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Zoom Foto -->
+<div class="modal-backdrop" id="photo-modal" onclick="closeModal('photo-modal')">
+  <div class="modal-box" style="max-width:760px; text-align:center;" onclick="event.stopPropagation()">
+    <img id="photo-modal-img" src="" alt="Foto Rilievo" style="max-width:100%; max-height:72vh; border-radius:8px;" />
+    <p id="photo-modal-caption" style="margin-top:8px; font-weight:600; color:var(--forest);"></p>
+    <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="closeModal('photo-modal')">Chiudi</button>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'naturalis_campo_app_v1';
+  let memoryFallbackStorage = {};
+
+  function safeGetItem(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (e) {
+      document.getElementById('storage-warning-banner').style.display = 'block';
+      return memoryFallbackStorage[key] || null;
+    }
+  }
+
+  function safeSetItem(key, val) {
+    try {
+      window.localStorage.setItem(key, val);
+    } catch (e) {
+      document.getElementById('storage-warning-banner').style.display = 'block';
+      memoryFallbackStorage[key] = val;
+    }
+  }
+
+  const DEFAULT_ZONES = [
+    {
+      id: 'z-serre-aloe',
+      name: 'Serre Aloe Vera (Serre 1-4)',
+      category: 'Colture',
+      crop: 'Aloe vera in Serra',
+      areaHa: 0.45,
+      areaM2: 4500,
+      color: '#2E7D32',
+      coords: [[40.1992, 18.3025], [40.1992, 18.3034], [40.1986, 18.3034], [40.1986, 18.3025]]
+    },
+    {
+      id: 'z-aloe-nord',
+      name: 'Aloe Pieno Campo Nord',
+      category: 'Colture',
+      crop: 'Aloe vera Pieno Campo',
+      areaHa: 1.20,
+      areaM2: 12000,
+      color: '#3A6B35',
+      coords: [[40.2003, 18.3022], [40.2003, 18.3038], [40.1993, 18.3038], [40.1993, 18.3022]]
+    },
+    {
+      id: 'z-lavandeto',
+      name: 'Lavandeto & Officinali',
+      category: 'Colture',
+      crop: 'Lavanda',
+      areaHa: 0.85,
+      areaM2: 8500,
+      color: '#6A4C93',
+      coords: [[40.1991, 18.3036], [40.1991, 18.3046], [40.1983, 18.3046], [40.1983, 18.3036]]
+    },
+    {
+      id: 'z-agrumeto',
+      name: 'Agrumeto & Frutteto Misto',
+      category: 'Colture',
+      crop: 'Agrumi',
+      areaHa: 1.50,
+      areaM2: 15000,
+      color: '#D97706',
+      coords: [[40.1984, 18.3016], [40.1984, 18.3028], [40.1973, 18.3028], [40.1973, 18.3016]]
+    },
+    {
+      id: 'z-vigneto',
+      name: 'Vigneto Aziendale',
+      category: 'Colture',
+      crop: 'Vite',
+      areaHa: 2.10,
+      areaM2: 21000,
+      color: '#7C2D12',
+      coords: [[40.1972, 18.3018], [40.1972, 18.3036], [40.1960, 18.3036], [40.1960, 18.3018]]
+    },
+    {
+      id: 'z-uliveto',
+      name: 'Uliveto Secolare',
+      category: 'Colture',
+      crop: 'Olivo',
+      areaHa: 3.40,
+      areaM2: 34000,
+      color: '#4D7C0F',
+      coords: [[40.2002, 18.3040], [40.2002, 18.3062], [40.1985, 18.3062], [40.1985, 18.3040]]
+    },
+    {
+      id: 'z-orto',
+      name: 'Orto Biologico & ROC',
+      category: 'Colture',
+      crop: 'Orto & Officinali',
+      areaHa: 0.60,
+      areaM2: 6000,
+      color: '#15803D',
+      coords: [[40.1982, 18.3030], [40.1982, 18.3038], [40.1975, 18.3038], [40.1975, 18.3030]]
+    },
+    {
+      id: 'z-prato-piscina',
+      name: 'Prato Piscina & Spa',
+      category: 'Prato Resort',
+      crop: 'Gramignone (Stenotaphrum secundatum)',
+      areaHa: 0.12,
+      areaM2: 1200,
+      color: '#10B981',
+      coords: [[40.1982, 18.3040], [40.1982, 18.3046], [40.1978, 18.3046], [40.1978, 18.3040]]
+    },
+    {
+      id: 'z-prato-centrale',
+      name: 'Giardino Centrale Resort',
+      category: 'Prato Resort',
+      crop: 'Gramignone (Stenotaphrum secundatum)',
+      areaHa: 0.185,
+      areaM2: 1850,
+      color: '#059669',
+      coords: [[40.1977, 18.3040], [40.1977, 18.3048], [40.1972, 18.3048], [40.1972, 18.3040]]
+    },
+    {
+      id: 'z-prato-uliveto',
+      name: 'Area Relax Uliveto & Ingresso',
+      category: 'Prato Resort',
+      crop: 'Gramignone (Stenotaphrum secundatum)',
+      areaHa: 0.095,
+      areaM2: 950,
+      color: '#34D399',
+      coords: [[40.1984, 18.3048], [40.1984, 18.3054], [40.1979, 18.3054], [40.1979, 18.3048]]
+    }
+  ];
+
+  const EXTRA_TURF_SECTORS = [
+    { id: 'z-prato-viali', name: 'Ingresso & Viali', areaM2: 750, crop: 'Gramignone (Stenotaphrum secundatum)' },
+    { id: 'z-prato-serre', name: 'Bordo Serre', areaM2: 600, crop: 'Gramignone (Stenotaphrum secundatum)' }
+  ];
+
+  const SYMPTOM_CHIPS_BY_CAT = {
+    'Fitopatologia': ['Macchie fogliari brunastre', 'Feltro miceliare / Muffa', 'Marciume basale / colletto', 'Oidio / Patina bianca', 'Essudati gommosi', 'Necrosi apicale'],
+    'Parassiti': ['Cocciniglia cotonosa / a scudetto', 'Afidi sui germogli', 'Tripidi / Argentatura', 'Acari / Ragnetto', 'Rosure fogliari', 'Aleurodidi'],
+    'Troppo Caldo': ['Scottature solari', 'Disidratazione / Ripiegamento foglie', 'Necrosi marginale', 'Arresto crescita', 'Ingiallimento da radiazione'],
+    'Troppo Freddo': ['Lessatura tessuti', 'Imbrunimento fogliare da freddo', 'Clorosi invernale', 'Spaccature corteccia', 'Cascola fogliare'],
+    'Stress Idrico/Nutrizionale': ['Appassimento pomeridiano', 'Terreno idrofobico (LDS)', 'Clorosi ferrica / azotata', 'Carenza potassica', 'Salinità'],
+    'Danni Meccanici': ['Ugello irrigazione ostruito', 'Perdita ala gocciolante', 'Danno da taglio / sfalcio', 'Compattamento da calpestio', 'Rottura da vento']
+  };
+
+  let appState = { zones: [], reports: [], logbook: [], turfMaint: [] };
+  let mapInstance = null;
+  let zoneLayers = {};
+  let reportMarkersLayer = null;
+  let operatorMarker = null;
+  let operatorCircle = null;
+  let currentMapFilter = 'ALL';
+  let selectedZoneId = null;
+
+  let isDrawing = false;
+  let drawPoints = [];
+  let drawMarkers = [];
+  let drawPolyline = null;
+  let drawPolygonPreview = null;
+
+  function todayISO() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function loadState() {
+    const raw = safeGetItem(STORAGE_KEY);
+    if (raw) {
+      try {
+        appState = JSON.parse(raw);
+        if (!appState.zones || !appState.zones.length) appState.zones = JSON.parse(JSON.stringify(DEFAULT_ZONES));
+        return;
+      } catch (e) { console.error(e); }
+    }
+    appState.zones = JSON.parse(JSON.stringify(DEFAULT_ZONES));
+    appState.reports = [
+      {
+        id: 'rep-1',
+        date: todayISO(),
+        zoneId: 'z-serre-aloe',
+        zoneName: 'Serre Aloe Vera (Serre 1-4)',
+        crop: 'Aloe vera in Serra',
+        category: 'Troppo Caldo',
+        severity: 'Media',
+        status: 'Aperta',
+        operator: 'Squadra Campo',
+        gps: '40.19890, 18.30295',
+        notes: 'Leggero ripiegamento e arrossamento apicale sulle file esposte a sud nella Serra 2.',
+        agronomistNote: 'Verificare apertura colmi di aerazione e nebulizzazione serale con biostimolante.',
+        photo: ''
+      },
+      {
+        id: 'rep-2',
+        date: todayISO(),
+        zoneId: 'z-prato-piscina',
+        zoneName: 'Prato Piscina & Spa',
+        crop: 'Gramignone (Stenotaphrum secundatum)',
+        category: 'Stress Idrico/Nutrizionale',
+        severity: 'Media',
+        status: 'In Monitoraggio',
+        operator: 'Manutenzione Verde',
+        gps: '40.19800, 18.30430',
+        notes: 'Chiazza circolare 50 cm con idrofobia superficiale (Localized Dry Spot) lato solarium.',
+        agronomistNote: 'Bucatura locale + bagnatura mirata + Compost Tea e Zeolite chabasite.',
+        photo: ''
+      }
+    ];
+    appState.logbook = [
+      {
+        id: 'lb-1',
+        date: todayISO(),
+        zoneName: 'Serre Aloe Vera (Serre 1-4)',
+        crop: 'Aloe vera in Serra',
+        type: 'Biostimolante / Microrganismi',
+        product: 'Compost Tea Aerato (CTA) + Zeolite chabasite',
+        dose: '25 L/ha CTA + 2.5 kg/ha Zeolite in 300 L acqua',
+        notes: 'Trattamento fogliare preventivo serale - Conformità ROC'
+      }
+    ];
+    appState.turfMaint = [
+      {
+        id: 'tm-1',
+        date: todayISO(),
+        sectorName: 'Giardino Centrale Resort',
+        type: 'Taglio & Mulching',
+        detail: 'Altezza 45 mm',
+        notes: 'Lame affilate, tappeto regolare'
+      }
+    ];
+    saveState();
+  }
+
+  function saveState() {
+    safeSetItem(STORAGE_KEY, JSON.stringify(appState));
+    updateOpenAlertsBadge();
+  }
+
+  function updateOpenAlertsBadge() {
+    const openCount = appState.reports.filter(r => r.status !== 'Risolta').length;
+    document.getElementById('open-alerts-badge').textContent = openCount;
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+    if (btn) btn.classList.add('active');
+
+    if (tabId === 'tab-mappa' && mapInstance) {
+      setTimeout(() => mapInstance.invalidateSize(), 120);
+    }
+  }
+
+  function initMap() {
+    mapInstance = L.map('farm-map', {
+      center: [40.1984, 18.3037],
+      zoom: 16
+    });
+
+    const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 20,
+      attribution: 'Esri Satellite'
+    });
+
+    const osmStreet = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: 'OpenStreetMap'
+    });
+
+    esriSat.addTo(mapInstance);
+    L.control.layers({
+      '🛰️ Satellite': esriSat,
+      '🗺️ Stradale': osmStreet
+    }).addTo(mapInstance);
+
+    reportMarkersLayer = L.layerGroup().addTo(mapInstance);
+
+    mapInstance.on('click', function(e) {
+      if (!isDrawing) return;
+      drawPoints.push([e.latlng.lat, e.latlng.lng]);
+      updateDrawingOverlay();
+    });
+
+    renderMapPolygons();
+    window.addEventListener('resize', () => {
+      if (mapInstance) mapInstance.invalidateSize();
+    });
+  }
+
+  function getZoneOpenReports(zone) {
+    return appState.reports.filter(r => (r.zoneId === zone.id || r.zoneName === zone.name) && r.status !== 'Risolta');
+  }
+
+  function getPolygonCenter(coords) {
+    let lat = 0, lng = 0;
+    coords.forEach(c => { lat += c[0]; lng += c[1]; });
+    return [lat / coords.length, lng / coords.length];
+  }
+
+  function setMapFilter(filter, btnEl) {
+    currentMapFilter = filter;
+    document.querySelectorAll('[data-mapfilter]').forEach(c => c.classList.remove('selected'));
+    if (btnEl) btnEl.classList.add('selected');
+    renderMapPolygons();
+  }
+
+  function renderMapPolygons() {
+    Object.values(zoneLayers).forEach(layer => mapInstance.removeLayer(layer));
+    zoneLayers = {};
+    reportMarkersLayer.clearLayers();
+
+    const listEl = document.getElementById('map-zones-list');
+    listEl.innerHTML = '';
+
+    appState.zones.forEach(zone => {
+      const openReps = getZoneOpenReports(zone);
+      const hasAlerts = openReps.length > 0;
+
+      if (currentMapFilter === 'ALERTS' && !hasAlerts) return;
+      if (currentMapFilter === 'Colture' && zone.category !== 'Colture') return;
+      if (currentMapFilter === 'Prato Resort' && zone.category !== 'Prato Resort') return;
+
+      const strokeColor = hasAlerts ? '#B9382C' : zone.color;
+      const fillColor = hasAlerts ? '#DC2626' : zone.color;
+
+      const poly = L.polygon(zone.coords, {
+        color: strokeColor,
+        weight: selectedZoneId === zone.id ? 4 : 2.5,
+        fillColor: fillColor,
+        fillOpacity: hasAlerts ? 0.36 : 0.26
+      }).addTo(mapInstance);
+
+      const areaStr = zone.category === 'Prato Resort'
+        ? `${zone.areaM2.toLocaleString('it-IT')} m²`
+        : `${zone.areaHa.toFixed(2)} ha (${zone.areaM2.toLocaleString('it-IT')} m²)`;
+
+      poly.bindTooltip(`<strong>${zone.name}</strong><br>${zone.crop} • ${areaStr}${hasAlerts ? `<br>⚠️ ${openReps.length} criticità` : ''}`, { sticky: true });
+
+      poly.on('click', function(e) {
+        if (isDrawing) return;
+        L.DomEvent.stopPropagation(e);
+        selectZone(zone.id, false);
+      });
+
+      zoneLayers[zone.id] = poly;
+
+      const item = document.createElement('div');
+      item.className = 'zone-list-item' + (selectedZoneId === zone.id ? ' active' : '');
+      item.onclick = () => selectZone(zone.id, true);
+      item.innerHTML = `
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="zone-dot" style="background:${strokeColor};"></span>
+          <div>
+            <div style="font-weight:700; font-size:0.86rem; color:var(--forest);">${zone.name}</div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">${zone.crop} • ${areaStr}</div>
+          </div>
+        </div>
+        <div>
+          ${hasAlerts ? `<span class="pill pill-open">⚠️ ${openReps.length}</span>` : `<span class="pill pill-done">OK</span>`}
+        </div>
+      `;
+      listEl.appendChild(item);
+    });
+
+    appState.reports.filter(r => r.status !== 'Risolta').forEach(rep => {
+      let coords = null;
+      if (rep.gps && rep.gps.includes(',')) {
+        const parts = rep.gps.split(',').map(s => parseFloat(s.trim()));
+        if (!isNaN(parts[0]) && !isNaN(parts[1])) coords = parts;
+      }
+      if (!coords) {
+        const z = appState.zones.find(z => z.id === rep.zoneId || z.name === rep.zoneName);
+        if (z) coords = getPolygonCenter(z.coords);
+      }
+      if (coords) {
+        const pinIcon = L.divIcon({
+          className: 'custom-pin',
+          html: `<div style="background:#B9382C; color:#FFF; width:28px; height:28px; border-radius:50%; border:2px solid #FFF; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; box-shadow:0 2px 6px rgba(0,0,0,0.4);">!</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        const marker = L.marker(coords, { icon: pinIcon }).addTo(reportMarkersLayer);
+        const imgHtml = rep.photo ? `<img src="${rep.photo}" style="width:100%; max-height:110px; object-fit:cover; border-radius:6px; margin:6px 0;" />` : '';
+        marker.bindPopup(`
+          <div style="min-width:190px;">
+            <strong style="color:#B9382C;">${rep.category} (${rep.severity})</strong><br>
+            <span style="font-size:0.8rem; font-weight:700;">${rep.zoneName}</span>
+            ${imgHtml}
+            <p style="font-size:0.78rem; margin:4px 0;">${rep.notes}</p>
+            <button onclick="switchTab('tab-segnalazioni')" style="background:#1E3F20; color:#FFF; border:none; padding:6px 10px; border-radius:5px; font-size:0.78rem; cursor:pointer;">Apri Scheda</button>
+          </div>
+        `);
+      }
+    });
+  }
+
+  function selectZone(zoneId, panToZone = false) {
+    selectedZoneId = zoneId;
+    const zone = appState.zones.find(z => z.id === zoneId);
+    if (!zone) return;
+
+    renderMapPolygons();
+    if (panToZone && zoneLayers[zoneId]) {
+      mapInstance.fitBounds(zoneLayers[zoneId].getBounds(), { padding: [40, 40] });
+    }
+
+    const openReps = getZoneOpenReports(zone);
+    const recentLogs = appState.logbook.filter(l => l.zoneName === zone.name).slice(0, 3);
+    const areaStr = zone.category === 'Prato Resort'
+      ? `${zone.areaM2.toLocaleString('it-IT')} m² (${zone.areaHa.toFixed(3)} ha)`
+      : `${zone.areaHa.toFixed(2)} ha (${zone.areaM2.toLocaleString('it-IT')} m²)`;
+
+    document.getElementById('sel-plot-title').textContent = `📍 ${zone.name}`;
+
+    let repsHtml = openReps.length
+      ? openReps.map(r => `<div style="background:var(--danger-bg); padding:6px 8px; border-radius:6px; margin-bottom:5px; font-size:0.8rem;">
+          <strong>${r.category}</strong> (${r.severity}) — ${r.notes}
+        </div>`).join('')
+      : `<p style="font-size:0.8rem; color:var(--success); font-weight:600;">✅ Nessuna criticità aperta.</p>`;
+
+    let logsHtml = recentLogs.length
+      ? recentLogs.map(l => `<div style="font-size:0.78rem; padding:4px 0; border-bottom:1px solid var(--sand-dark);">
+          <strong>${l.date}</strong>: ${l.product} (${l.dose || l.type})
+        </div>`).join('')
+      : `<p style="font-size:0.78rem; color:var(--text-muted);">Nessun intervento recente.</p>`;
+
+    document.getElementById('sel-plot-body').innerHTML = `
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+        <span class="pill pill-cat">${zone.category}</span>
+        <span class="pill" style="background:var(--sand);">${zone.crop}</span>
+        <span class="pill" style="background:var(--sand);">${areaStr}</span>
+      </div>
+
+      <button class="btn btn-accent btn-block" style="margin-bottom:12px;" onclick="startReportFromZone('${zone.id}')">
+        📸 + Nuova Segnalazione in questo Campo
+      </button>
+
+      <div style="margin-bottom:10px;">
+        <strong style="font-size:0.82rem; color:var(--forest); display:block; margin-bottom:4px;">Criticità Attive (${openReps.length}):</strong>
+        ${repsHtml}
+      </div>
+
+      <div>
+        <strong style="font-size:0.82rem; color:var(--forest); display:block; margin-bottom:4px;">Ultimi Interventi:</strong>
+        ${logsHtml}
+      </div>
+    `;
+  }
+
+  function startReportFromZone(zoneId) {
+    const zone = appState.zones.find(z => z.id === zoneId);
+    if (!zone) return;
+    const center = getPolygonCenter(zone.coords);
+    const gpsStr = `${center[0].toFixed(5)}, ${center[1].toFixed(5)}`;
+
+    if (zone.category === 'Prato Resort') {
+      switchTab('tab-prato');
+      setTurfMode('alert');
+      const secSel = document.getElementById('ta-sector');
+      if ([...secSel.options].some(o => o.value === zone.name)) {
+        secSel.value = zone.name;
+      }
+      document.getElementById('ta-gps').value = gpsStr;
+      const card = document.getElementById('turf-form-card');
+      card.classList.remove('pulse-highlight');
+      void card.offsetWidth;
+      card.classList.add('pulse-highlight');
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      switchTab('tab-segnalazioni');
+      const plotSel = document.getElementById('rep-plot');
+      plotSel.value = zone.name;
+      const cropSel = document.getElementById('rep-crop');
+      if ([...cropSel.options].some(o => o.value === zone.crop)) {
+        cropSel.value = zone.crop;
+      }
+      document.getElementById('rep-gps').value = gpsStr;
+      const card = document.getElementById('report-form-card');
+      card.classList.remove('pulse-highlight');
+      void card.offsetWidth;
+      card.classList.add('pulse-highlight');
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function isPointInPolygon(point, vs) {
+    const x = point[0], y = point[1];
+    let inside = false;
+    for (let i = 0, j = vs.length - 1; i < vs.length; j = i++) {
+      const xi = vs[i][0], yi = vs[i][1];
+      const xj = vs[j][0], yj = vs[j][1];
+      const intersect = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function locateOperator() {
+    if (!navigator.geolocation) {
+      alert('GPS non supportato su questo dispositivo.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const acc = pos.coords.accuracy;
+
+        if (operatorMarker) mapInstance.removeLayer(operatorMarker);
+        if (operatorCircle) mapInstance.removeLayer(operatorCircle);
+
+        operatorMarker = L.circleMarker([lat, lng], {
+          radius: 9,
+          fillColor: '#2563EB',
+          color: '#FFFFFF',
+          weight: 3,
+          fillOpacity: 1
+        }).addTo(mapInstance).bindPopup(`📍 Sei qui (±${Math.round(acc)}m)`).openPopup();
+
+        operatorCircle = L.circle([lat, lng], {
+          radius: acc,
+          color: '#2563EB',
+          fillColor: '#3B82F6',
+          fillOpacity: 0.12,
+          weight: 1
+        }).addTo(mapInstance);
+
+        mapInstance.setView([lat, lng], 17);
+
+        const matchedZone = appState.zones.find(z => isPointInPolygon([lat, lng], z.coords));
+        const banner = document.getElementById('gps-inside-banner');
+        if (matchedZone) {
+          document.getElementById('gps-inside-text').textContent = `📍 Ti trovi in: ${matchedZone.name}`;
+          document.getElementById('gps-inside-action').onclick = () => startReportFromZone(matchedZone.id);
+          banner.style.display = 'flex';
+          selectZone(matchedZone.id, false);
+        } else {
+          document.getElementById('gps-inside-text').textContent = `📍 GPS: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+          document.getElementById('gps-inside-action').onclick = () => {
+            switchTab('tab-segnalazioni');
+            document.getElementById('rep-gps').value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+          };
+          banner.style.display = 'flex';
+        }
+      },
+      err => alert('Attiva la geolocalizzazione (GPS) nelle impostazioni di Android: ' + err.message),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  function computeGeodesicAreaM2(latLngs) {
+    if (latLngs.length < 3) return 0;
+    const R = 6378137;
+    let area = 0;
+    const toRad = deg => deg * Math.PI / 180;
+    for (let i = 0; i < latLngs.length; i++) {
+      const p1 = latLngs[i];
+      const p2 = latLngs[(i + 1) % latLngs.length];
+      area += toRad(p2[1] - p1[1]) * (2 + Math.sin(toRad(p1[0])) + Math.sin(toRad(p2[0])));
+    }
+    return Math.abs(area * R * R / 2);
+  }
+
+  function startDrawing() {
+    isDrawing = true;
+    drawPoints = [];
+    clearDrawingLayers();
+    document.getElementById('draw-mode-banner').style.display = 'flex';
+    updateDrawingOverlay();
+  }
+
+  function cancelDrawing() {
+    isDrawing = false;
+    drawPoints = [];
+    clearDrawingLayers();
+    document.getElementById('draw-mode-banner').style.display = 'none';
+  }
+
+  function undoDrawVertex() {
+    if (drawPoints.length > 0) {
+      drawPoints.pop();
+      updateDrawingOverlay();
+    }
+  }
+
+  function clearDrawingLayers() {
+    drawMarkers.forEach(m => mapInstance.removeLayer(m));
+    drawMarkers = [];
+    if (drawPolyline) { mapInstance.removeLayer(drawPolyline); drawPolyline = null; }
+    if (drawPolygonPreview) { mapInstance.removeLayer(drawPolygonPreview); drawPolygonPreview = null; }
+  }
+
+  function updateDrawingOverlay() {
+    clearDrawingLayers();
+    drawPoints.forEach(pt => {
+      const m = L.circleMarker(pt, {
+        radius: 6,
+        color: '#C68B59',
+        fillColor: '#FFFFFF',
+        weight: 2.5,
+        fillOpacity: 1
+      }).addTo(mapInstance);
+      drawMarkers.push(m);
+    });
+    if (drawPoints.length >= 2) {
+      drawPolyline = L.polyline(drawPoints, { color: '#C68B59', weight: 3, dashArray: '6,6' }).addTo(mapInstance);
+    }
+    if (drawPoints.length >= 3) {
+      drawPolygonPreview = L.polygon(drawPoints, { color: '#C68B59', fillColor: '#C68B59', fillOpacity: 0.25, weight: 2 }).addTo(mapInstance);
+    }
+    const m2 = Math.round(computeGeodesicAreaM2(drawPoints));
+    const ha = (m2 / 10000).toFixed(3);
+    document.getElementById('draw-stats').textContent = `Vertici: ${drawPoints.length} | ${m2.toLocaleString('it-IT')} m² (${ha} ha)`;
+  }
+
+  function openSavePolygonModal() {
+    if (drawPoints.length < 3) {
+      alert('Tocca almeno 3 punti sulla mappa per chiudere il campo.');
+      return;
+    }
+    const m2 = Math.round(computeGeodesicAreaM2(drawPoints));
+    const ha = (m2 / 10000).toFixed(3);
+    document.getElementById('nz-area-display').value = `${m2.toLocaleString('it-IT')} m² (${ha} ha)`;
+    document.getElementById('save-zone-modal').classList.add('open');
+  }
+
+  function confirmSaveDrawnZone(e) {
+    e.preventDefault();
+    const name = document.getElementById('nz-name').value.trim();
+    const category = document.getElementById('nz-cat').value;
+    const crop = document.getElementById('nz-crop').value.trim();
+    const m2 = Math.round(computeGeodesicAreaM2(drawPoints));
+    const ha = parseFloat((m2 / 10000).toFixed(3));
+
+    const newZone = {
+      id: 'z-custom-' + Date.now(),
+      name,
+      category,
+      crop,
+      areaHa: ha,
+      areaM2: m2,
+      color: category === 'Prato Resort' ? '#10B981' : '#3A6B35',
+      coords: [...drawPoints]
+    };
+
+    appState.zones.push(newZone);
+    saveState();
+    cancelDrawing();
+    closeModal('save-zone-modal');
+    populateAllPlotDropdowns();
+    renderTurfSectors();
+    renderMapPolygons();
+    selectZone(newZone.id, true);
+  }
+
+  function exportGeoJSON() {
+    const fc = {
+      type: 'FeatureCollection',
+      features: appState.zones.map(z => ({
+        type: 'Feature',
+        properties: { id: z.id, name: z.name, category: z.category, crop: z.crop, areaHa: z.areaHa, areaM2: z.areaM2, color: z.color },
+        geometry: {
+          type: 'Polygon',
+          coordinates: [[...z.coords.map(c => [c[1], c[0]]), [z.coords[0][1], z.coords[0][0]]]]
+        }
+      }))
+    };
+    downloadBlob(JSON.stringify(fc, null, 2), `Naturalis_Confini_${todayISO()}.geojson`, 'application/geo+json');
+  }
+
+  function importGeoJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const geo = JSON.parse(e.target.result);
+        if (!geo.features || !Array.isArray(geo.features)) throw new Error('GeoJSON non valido');
+        let added = 0;
+        geo.features.forEach((f, idx) => {
+          if (f.geometry && f.geometry.type === 'Polygon') {
+            const ring = f.geometry.coordinates[0].map(c => [c[1], c[0]]);
+            if (ring.length > 3) ring.pop();
+            const m2 = Math.round(computeGeodesicAreaM2(ring));
+            appState.zones.push({
+              id: (f.properties && f.properties.id) || `z-imp-${Date.now()}-${idx}`,
+              name: (f.properties && f.properties.name) || `Zona ${idx + 1}`,
+              category: (f.properties && f.properties.category) || 'Colture',
+              crop: (f.properties && f.properties.crop) || 'Altro',
+              areaM2: m2,
+              areaHa: parseFloat((m2 / 10000).toFixed(3)),
+              color: (f.properties && f.properties.color) || '#3A6B35',
+              coords: ring
+            });
+            added++;
+          }
+        });
+        saveState();
+        populateAllPlotDropdowns();
+        renderTurfSectors();
+        renderMapPolygons();
+        alert(`Importate ${added} zone nella mappa!`);
+      } catch (err) {
+        alert('Errore importazione GeoJSON: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  function populateAllPlotDropdowns() {
+    const zoneNames = appState.zones.map(z => z.name);
+    document.getElementById('rep-plot').innerHTML = zoneNames.map(n => `<option value="${n}">${n}</option>`).join('');
+    document.getElementById('lb-plot').innerHTML = zoneNames.map(n => `<option value="${n}">${n}</option>`).join('');
+    document.getElementById('filter-rep-plot').innerHTML = `<option value="ALL">Tutti i campi</option>` + zoneNames.map(n => `<option value="${n}">${n}</option>`).join('');
+    document.getElementById('filter-lb-plot').innerHTML = `<option value="ALL">Tutti i campi</option>` + zoneNames.map(n => `<option value="${n}">${n}</option>`).join('');
+
+    const turfZones = [...appState.zones.filter(z => z.category === 'Prato Resort'), ...EXTRA_TURF_SECTORS];
+    const opts = turfZones.map(t => `<option value="${t.name}" data-m2="${t.areaM2}">${t.name} (${t.areaM2.toLocaleString('it-IT')} m²)</option>`).join('');
+    document.getElementById('ta-sector').innerHTML = opts;
+    document.getElementById('tm-sector').innerHTML = opts;
+  }
+
+  function onReportPlotChange() {
+    const plotName = document.getElementById('rep-plot').value;
+    const z = appState.zones.find(z => z.name === plotName);
+    if (z) {
+      const cropSel = document.getElementById('rep-crop');
+      if ([...cropSel.options].some(o => o.value === z.crop)) cropSel.value = z.crop;
+      const center = getPolygonCenter(z.coords);
+      document.getElementById('rep-gps').value = `${center[0].toFixed(5)}, ${center[1].toFixed(5)}`;
+    }
+  }
+
+  function renderSymptomChips() {
+    const cat = document.getElementById('rep-category').value;
+    const chips = SYMPTOM_CHIPS_BY_CAT[cat] || [];
+    document.getElementById('symptom-chips').innerHTML = chips.map(sym =>
+      `<button type="button" class="chip" onclick="appendSymptom('${sym.replace(/'/g, "\\'")}', this)">+ ${sym}</button>`
+    ).join('');
+  }
+
+  function appendSymptom(symptom, btn) {
+    btn.classList.toggle('selected');
+    const ta = document.getElementById('rep-notes');
+    if (!ta.value.includes(symptom)) {
+      ta.value = ta.value ? `${ta.value.trim()}; ${symptom}` : symptom;
+    }
+  }
+
+  function handlePhotoUpload(event, previewContainerId, hiddenInputId) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const MAX_DIM = 800;
+        let w = img.width, h = img.height;
+        if (w > MAX_DIM || h > MAX_DIM) {
+          if (w > h) { h = Math.round(h * MAX_DIM / w); w = MAX_DIM; }
+          else { w = Math.round(w * MAX_DIM / h); h = MAX_DIM; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+        document.getElementById(hiddenInputId).value = compressedDataUrl;
+        document.getElementById(previewContainerId).innerHTML = `
+          <div style="position:relative; display:inline-block;">
+            <img src="${compressedDataUrl}" style="max-height:140px; border-radius:8px; border:1px solid var(--border);" />
+            <button type="button" class="btn btn-danger btn-sm" style="position:absolute; top:4px; right:4px; padding:2px 6px;" onclick="clearPhoto('${previewContainerId}', '${hiddenInputId}')">✖</button>
+          </div>
+        `;
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearPhoto(previewId, hiddenId) {
+    document.getElementById(previewId).innerHTML = '';
+    document.getElementById(hiddenId).value = '';
+  }
+
+  function fillCurrentGPS(inputId) {
+    if (!navigator.geolocation) {
+      alert('GPS non disponibile.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        document.getElementById(inputId).value = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+      },
+      err => alert('Attiva il GPS su Android: ' + err.message),
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }
+
+  function submitReport(e) {
+    e.preventDefault();
+    const zoneName = document.getElementById('rep-plot').value;
+    const z = appState.zones.find(z => z.name === zoneName);
+    appState.reports.unshift({
+      id: 'rep-' + Date.now(),
+      date: todayISO(),
+      zoneId: z ? z.id : '',
+      zoneName,
+      crop: document.getElementById('rep-crop').value,
+      category: document.getElementById('rep-category').value,
+      severity: document.getElementById('rep-severity').value,
+      status: 'Aperta',
+      operator: document.getElementById('rep-operator').value.trim() || 'Operatore',
+      gps: document.getElementById('rep-gps').value.trim(),
+      notes: document.getElementById('rep-notes').value.trim(),
+      agronomistNote: '',
+      photo: document.getElementById('rep-photo-data').value
+    });
+    saveState();
+
+    document.getElementById('rep-notes').value = '';
+    document.getElementById('rep-photo').value = '';
+    clearPhoto('rep-photo-preview', 'rep-photo-data');
+    renderSymptomChips();
+    renderReports();
+    renderTurfSectors();
+    if (mapInstance) renderMapPolygons();
+    alert('✅ Segnalazione salvata!');
+  }
+
+  function renderReports() {
+    const statusF = document.getElementById('filter-rep-status').value;
+    const plotF = document.getElementById('filter-rep-plot').value;
+    const catF = document.getElementById('filter-rep-cat').value;
+
+    const filtered = appState.reports.filter(r => {
+      if (statusF !== 'ALL' && r.status !== statusF) return false;
+      if (plotF !== 'ALL' && r.zoneName !== plotF) return false;
+      if (catF !== 'ALL' && r.category !== catF) return false;
+      return true;
+    });
+
+    const feed = document.getElementById('reports-feed');
+    if (!filtered.length) {
+      feed.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">Nessuna segnalazione trovata.</p>`;
+      return;
+    }
+
+    feed.innerHTML = filtered.map(r => {
+      const statusClass = r.status === 'Aperta' ? 'pill-open' : (r.status === 'In Monitoraggio' ? 'pill-mon' : 'pill-done');
+      const gpsLink = r.gps
+        ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(r.gps)}" target="_blank" style="color:var(--forest); font-weight:700; text-decoration:none;">📍 ${r.gps} ↗</a>`
+        : '';
+      const photoHtml = r.photo
+        ? `<img src="${r.photo}" class="report-thumb" alt="Foto" onclick="openPhotoModal('${r.id}')" />`
+        : `<div class="report-no-photo">📷 Nessuna foto</div>`;
+
+      return `
+        <div class="report-card">
+          <div>${photoHtml}</div>
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+              <div>
+                <span class="pill ${statusClass}">${r.status}</span>
+                <span class="pill pill-cat">${r.category}</span>
+                <span class="pill" style="background:var(--sand);">${r.severity}</span>
+              </div>
+              <span style="font-size:0.75rem; color:var(--text-muted);">${r.date} • ${r.operator}</span>
+            </div>
+            <div style="font-weight:700; font-size:0.94rem; color:var(--forest);">${r.zoneName} — <span style="font-weight:500;">${r.crop}</span></div>
+            <p style="font-size:0.86rem; margin:6px 0;">${r.notes}</p>
+            <div style="font-size:0.78rem; margin-bottom:8px;">${gpsLink}</div>
+
+            <div class="agronomist-box">
+              <label style="font-size:0.76rem; margin-bottom:3px;">🩺 Valutazione / Prescrizione Agronomica:</label>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <input type="text" id="agro-note-${r.id}" value="${(r.agronomistNote || '').replace(/"/g, '&quot;')}" placeholder="Prescrizione..." style="padding:7px 8px; font-size:0.85rem; flex:1; min-width:160px;" />
+                <select id="agro-status-${r.id}" style="width:auto; padding:7px 8px; font-size:0.85rem;">
+                  <option value="Aperta" ${r.status === 'Aperta' ? 'selected' : ''}>Aperta</option>
+                  <option value="In Monitoraggio" ${r.status === 'In Monitoraggio' ? 'selected' : ''}>In Monitoraggio</option>
+                  <option value="Risolta" ${r.status === 'Risolta' ? 'selected' : ''}>Risolta</option>
+                </select>
+                <button type="button" class="btn btn-primary btn-sm" onclick="updateReportAgronomist('${r.id}')">Salva</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="deleteReport('${r.id}')">🗑️</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function updateReportAgronomist(id) {
+    const rep = appState.reports.find(r => r.id === id);
+    if (!rep) return;
+    rep.agronomistNote = document.getElementById(`agro-note-${id}`).value.trim();
+    rep.status = document.getElementById(`agro-status-${id}`).value;
+    saveState();
+    renderReports();
+    renderTurfSectors();
+    if (mapInstance) renderMapPolygons();
+  }
+
+  function deleteReport(id) {
+    if (!confirm('Eliminare questa segnalazione?')) return;
+    appState.reports = appState.reports.filter(r => r.id !== id);
+    saveState();
+    renderReports();
+    renderTurfSectors();
+    if (mapInstance) renderMapPolygons();
+  }
+
+  function openPhotoModal(repId) {
+    const rep = appState.reports.find(r => r.id === repId);
+    if (!rep || !rep.photo) return;
+    document.getElementById('photo-modal-img').src = rep.photo;
+    document.getElementById('photo-modal-caption').textContent = `${rep.zoneName} — ${rep.category} (${rep.date})`;
+    document.getElementById('photo-modal').classList.add('open');
+  }
+
+  function renderTurfSectors() {
+    const turfZones = [...appState.zones.filter(z => z.category === 'Prato Resort'), ...EXTRA_TURF_SECTORS];
+    document.getElementById('turf-sectors-grid').innerHTML = turfZones.map(t => {
+      const openCount = appState.reports.filter(r => r.zoneName === t.name && r.status !== 'Risolta').length;
+      const lastM = appState.turfMaint.find(m => m.sectorName === t.name);
+      return `
+        <div class="turf-card" onclick="selectTurfSector('${t.name.replace(/'/g, "\\'")}', ${t.areaM2})">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong style="font-size:0.88rem; color:var(--forest);">${t.name}</strong>
+            ${openCount ? `<span class="pill pill-open">⚠️ ${openCount}</span>` : `<span class="pill pill-done">OK</span>`}
+          </div>
+          <div style="font-size:0.78rem; color:var(--text-muted);">Superficie: <strong>${t.areaM2.toLocaleString('it-IT')} m²</strong></div>
+          <div style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">
+            Ultimo: ${lastM ? `${lastM.type} (${lastM.date})` : '—'}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function selectTurfSector(name, areaM2) {
+    document.getElementById('ta-sector').value = name;
+    document.getElementById('tm-sector').value = name;
+    document.getElementById('td-area').value = areaM2;
+    document.getElementById('irr-area').value = areaM2;
+    calcTopdressing();
+    calcTurfIrrigation();
+  }
+
+  function setTurfMode(mode) {
+    const isAlert = mode === 'alert';
+    document.getElementById('turf-alert-form').style.display = isAlert ? 'block' : 'none';
+    document.getElementById('turf-maint-form').style.display = isAlert ? 'none' : 'block';
+    document.getElementById('btn-mode-turf-alert').className = isAlert ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+    document.getElementById('btn-mode-turf-maint').className = !isAlert ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+  }
+
+  function submitTurfAlert(e) {
+    e.preventDefault();
+    const sectorName = document.getElementById('ta-sector').value;
+    const z = appState.zones.find(z => z.name === sectorName);
+    const issue = document.getElementById('ta-issue').value;
+
+    appState.reports.unshift({
+      id: 'rep-' + Date.now(),
+      date: todayISO(),
+      zoneId: z ? z.id : '',
+      zoneName: sectorName,
+      crop: 'Gramignone (Stenotaphrum secundatum)',
+      category: issue.includes('Fitopatologia') ? 'Fitopatologia' : (issue.includes('Termico') ? 'Troppo Caldo' : 'Stress Idrico/Nutrizionale'),
+      severity: document.getElementById('ta-severity').value,
+      status: 'Aperta',
+      operator: 'Manutenzione Prato',
+      gps: document.getElementById('ta-gps').value.trim(),
+      notes: `[Prato: ${issue}] ${document.getElementById('ta-notes').value.trim()}`,
+      agronomistNote: '',
+      photo: document.getElementById('ta-photo-data').value
+    });
+    saveState();
+    document.getElementById('ta-notes').value = '';
+    document.getElementById('ta-photo').value = '';
+    clearPhoto('ta-photo-preview', 'ta-photo-data');
+    renderReports();
+    renderTurfSectors();
+    if (mapInstance) renderMapPolygons();
+    alert('✅ Anomalia Prato salvata!');
+  }
+
+  function submitTurfMaint(e) {
+    e.preventDefault();
+    const sectorName = document.getElementById('tm-sector').value;
+    const type = document.getElementById('tm-type').value;
+    const date = document.getElementById('tm-date').value;
+    const detail = document.getElementById('tm-detail').value.trim();
+    const notes = document.getElementById('tm-notes').value.trim();
+
+    appState.turfMaint.unshift({ id: 'tm-' + Date.now(), date, sectorName, type, detail, notes });
+    appState.logbook.unshift({
+      id: 'lb-' + Date.now(),
+      date,
+      zoneName: sectorName,
+      crop: 'Gramignone',
+      type: type.includes('Compost Tea') ? 'Biostimolante / Microrganismi' : 'Lavorazione / Potatura',
+      product: `${type}${detail ? ' (' + detail + ')' : ''}`,
+      dose: detail,
+      notes
+    });
+    saveState();
+    document.getElementById('tm-detail').value = '';
+    document.getElementById('tm-notes').value = '';
+    renderTurfSectors();
+    renderTurfHistory();
+    renderLogbook();
+    alert('✅ Manutenzione Prato registrata!');
+  }
+
+  function renderTurfHistory() {
+    const list = document.getElementById('turf-history-list');
+    if (!appState.turfMaint.length) {
+      list.innerHTML = `<p style="font-size:0.82rem; color:var(--text-muted);">Nessun intervento registrato.</p>`;
+      return;
+    }
+    list.innerHTML = appState.turfMaint.map(m => `
+      <div style="padding:8px 0; border-bottom:1px solid var(--sand-dark); font-size:0.82rem;">
+        <strong>${m.date} — ${m.sectorName}</strong>: <span class="pill pill-cat">${m.type}</span> ${m.detail ? `(${m.detail})` : ''}
+        ${m.notes ? `<div style="color:var(--text-muted); margin-top:2px;">${m.notes}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  function calcTopdressing() {
+    const area = parseFloat(document.getElementById('td-area').value) || 0;
+    const mm = parseFloat(document.getElementById('td-mm').value) || 0;
+    const density = parseFloat(document.getElementById('td-density').value) || 1.45;
+    const m3 = (area * mm) / 1000;
+    const kg = m3 * 1000 * density;
+    document.getElementById('td-result').innerHTML = `Volume: <strong>${m3.toFixed(2)} m³</strong> • Peso: <strong>${Math.round(kg).toLocaleString('it-IT')} kg</strong>`;
+  }
+
+  function calcTurfIrrigation() {
+    const area = parseFloat(document.getElementById('irr-area').value) || 0;
+    const flow = parseFloat(document.getElementById('irr-flow').value) || 1;
+    const mm = parseFloat(document.getElementById('irr-mm').value) || 0;
+    const totalLiters = area * mm;
+    const minutes = totalLiters / flow;
+    document.getElementById('irr-result').innerHTML = `Tempo settore: <strong>${Math.round(minutes)} min</strong> (${totalLiters.toLocaleString('it-IT')} L totali)`;
+  }
+
+  function appendLogProduct(prod) {
+    const inp = document.getElementById('lb-product');
+    inp.value = inp.value ? `${inp.value.trim()} + ${prod}` : prod;
+  }
+
+  function submitLogbook(e) {
+    e.preventDefault();
+    appState.logbook.unshift({
+      id: 'lb-' + Date.now(),
+      date: document.getElementById('lb-date').value,
+      zoneName: document.getElementById('lb-plot').value,
+      crop: document.getElementById('lb-crop').value,
+      type: document.getElementById('lb-type').value,
+      product: document.getElementById('lb-product').value.trim(),
+      dose: document.getElementById('lb-dose').value.trim(),
+      notes: document.getElementById('lb-notes').value.trim()
+    });
+    saveState();
+    document.getElementById('lb-product').value = '';
+    document.getElementById('lb-dose').value = '';
+    document.getElementById('lb-notes').value = '';
+    renderLogbook();
+    alert('✅ Salvato nel Quaderno!');
+  }
+
+  function renderLogbook() {
+    const plotF = document.getElementById('filter-lb-plot').value;
+    const typeF = document.getElementById('filter-lb-type').value;
+    const filtered = appState.logbook.filter(l => {
+      if (plotF !== 'ALL' && l.zoneName !== plotF) return false;
+      if (typeF !== 'ALL' && l.type !== typeF) return false;
+      return true;
+    });
+    const tbody = document.getElementById('logbook-tbody');
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">Nessuna voce trovata.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = filtered.map(l => `
+      <tr>
+        <td><strong>${l.date}</strong></td>
+        <td>${l.zoneName}</td>
+        <td>${l.crop}</td>
+        <td><span class="pill pill-cat">${l.type}</span></td>
+        <td><strong>${l.product}</strong></td>
+        <td>${l.dose || '—'}</td>
+        <td style="font-size:0.8rem; color:var(--text-muted);">${l.notes || '—'}</td>
+        <td><button class="btn btn-outline btn-sm" onclick="deleteLogbook('${l.id}')">🗑️</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function deleteLogbook(id) {
+    if (!confirm('Eliminare questa voce?')) return;
+    appState.logbook = appState.logbook.filter(l => l.id !== id);
+    saveState();
+    renderLogbook();
+  }
+
+  let mixProducts = [
+    { id: 1, name: 'Zeolite chabasite micronizzata', dose: 300, unit: 'g/hl' },
+    { id: 2, name: 'Compost Tea Aerato (CTA)', dose: 25, unit: 'L/ha' }
+  ];
+
+  function renderMixProductRows() {
+    document.getElementById('mix-products-container').innerHTML = mixProducts.map((p, idx) => `
+      <div style="display:grid; grid-template-columns: 2fr 1fr 1fr auto; gap:6px; margin-bottom:8px; align-items:center;">
+        <input type="text" value="${p.name.replace(/"/g, '&quot;')}" placeholder="Prodotto" oninput="updateMixProd(${idx}, 'name', this.value)" />
+        <input type="number" value="${p.dose}" step="0.1" min="0" oninput="updateMixProd(${idx}, 'dose', parseFloat(this.value)||0)" />
+        <select onchange="updateMixProd(${idx}, 'unit', this.value)">
+          <option value="g/hl" ${p.unit === 'g/hl' ? 'selected' : ''}>g/hl</option>
+          <option value="ml/hl" ${p.unit === 'ml/hl' ? 'selected' : ''}>ml/hl</option>
+          <option value="kg/ha" ${p.unit === 'kg/ha' ? 'selected' : ''}>kg/ha</option>
+          <option value="L/ha" ${p.unit === 'L/ha' ? 'selected' : ''}>L/ha</option>
+        </select>
+        <button type="button" class="btn btn-danger btn-sm" onclick="removeMixProd(${idx})">✖</button>
+      </div>
+    `).join('');
+    calcMix();
+  }
+
+  function addMixProductRow() {
+    mixProducts.push({ id: Date.now(), name: '', dose: 100, unit: 'ml/hl' });
+    renderMixProductRows();
+  }
+
+  function removeMixProd(idx) {
+    mixProducts.splice(idx, 1);
+    renderMixProductRows();
+  }
+
+  function updateMixProd(idx, key, val) {
+    mixProducts[idx][key] = val;
+    calcMix();
+  }
+
+  function formatQty(val, baseUnit) {
+    if (baseUnit === 'g') return val >= 1000 ? `${(val / 1000).toFixed(2)} kg` : `${Math.round(val)} g`;
+    if (baseUnit === 'ml') return val >= 1000 ? `${(val / 1000).toFixed(2)} L` : `${Math.round(val)} ml`;
+    return `${val.toFixed(2)} ${baseUnit}`;
+  }
+
+  function calcMix() {
+    const tankL = parseFloat(document.getElementById('mix-tank').value) || 1;
+    const volHa = parseFloat(document.getElementById('mix-vol').value) || 1;
+    const rawArea = parseFloat(document.getElementById('mix-area').value) || 0;
+    const unit = document.getElementById('mix-area-unit').value;
+    const areaHa = unit === 'ha' ? rawArea : rawArea / 10000;
+
+    const haPerTank = tankL / volHa;
+    const totalWaterL = areaHa * volHa;
+    const exactTanks = totalWaterL / tankL;
+    const fullTanks = Math.floor(exactTanks);
+    const remFraction = exactTanks - fullTanks;
+    const partialLiters = Math.round(remFraction * tankL);
+
+    document.getElementById('mix-summary-boxes').innerHTML = `
+      <div style="background:var(--sage-light); padding:10px; border-radius:8px;">
+        <div style="font-size:0.75rem; color:var(--text-muted);">1 Botte copre</div>
+        <div style="font-size:1rem; font-weight:800; color:var(--forest);">${haPerTank.toFixed(2)} ha (${Math.round(haPerTank * 10000).toLocaleString('it-IT')} m²)</div>
+      </div>
+      <div style="background:var(--sand); padding:10px; border-radius:8px;">
+        <div style="font-size:0.75rem; color:var(--text-muted);">Botti (${Math.round(totalWaterL)} L tot.)</div>
+        <div style="font-size:1rem; font-weight:800; color:var(--terracotta-dark);">${fullTanks} piene${partialLiters > 2 ? ` + ${partialLiters} L` : ''}</div>
+      </div>
+    `;
+
+    document.getElementById('mix-results-tbody').innerHTML = mixProducts.map(p => {
+      let oneTankQty = 0, totalQty = 0, outUnit = '';
+      if (p.unit === 'g/hl' || p.unit === 'ml/hl') {
+        outUnit = p.unit === 'g/hl' ? 'g' : 'ml';
+        oneTankQty = p.dose * (tankL / 100);
+        totalQty = p.dose * (totalWaterL / 100);
+      } else {
+        outUnit = p.unit === 'kg/ha' ? 'kg' : 'L';
+        oneTankQty = p.dose * haPerTank;
+        totalQty = p.dose * areaHa;
+      }
+      const partialQty = oneTankQty * remFraction;
+      return `
+        <tr>
+          <td><strong>${p.name || 'Prodotto'}</strong> <span style="font-size:0.74rem; color:var(--text-muted);">(${p.dose} ${p.unit})</span></td>
+          <td><strong>${formatQty(oneTankQty, outUnit)}</strong></td>
+          <td>${partialLiters > 2 ? formatQty(partialQty, outUnit) : '—'}</td>
+          <td><strong>${formatQty(totalQty, outUnit)}</strong></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function sendMixToLogbook() {
+    const prodSummary = mixProducts.filter(p => p.name).map(p => `${p.name} (${p.dose} ${p.unit})`).join(' + ');
+    const tankL = document.getElementById('mix-tank').value;
+    const volHa = document.getElementById('mix-vol').value;
+    switchTab('tab-quaderno');
+    document.getElementById('lb-type').value = 'Trattamento Fitosanitario Bio';
+    document.getElementById('lb-product').value = prodSummary;
+    document.getElementById('lb-dose').value = `Botte ${tankL} L • ${volHa} L/ha`;
+  }
+
+  function downloadBlob(content, filename, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function exportAllJSON() {
+    downloadBlob(JSON.stringify(appState, null, 2), `Naturalis_Rilievi_${todayISO()}.json`, 'application/json');
+  }
+
+  function importAllJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (!parsed.reports && !parsed.logbook && !parsed.zones) throw new Error('File non valido.');
+        if (confirm('Vuoi SOSTITUIRE tutto (OK) oppure UNIRE i nuovi rilievi a quelli già presenti (Annulla)?')) {
+          appState = parsed;
+        } else {
+          const existingRepIds = new Set(appState.reports.map(r => r.id));
+          (parsed.reports || []).forEach(r => { if (!existingRepIds.has(r.id)) appState.reports.unshift(r); });
+          const existingLbIds = new Set(appState.logbook.map(l => l.id));
+          (parsed.logbook || []).forEach(l => { if (!existingLbIds.has(l.id)) appState.logbook.unshift(l); });
+          const existingZoneIds = new Set(appState.zones.map(z => z.id));
+          (parsed.zones || []).forEach(z => { if (!existingZoneIds.has(z.id)) appState.zones.push(z); });
+        }
+        saveState();
+        populateAllPlotDropdowns();
+        renderReports();
+        renderLogbook();
+        renderTurfSectors();
+        renderTurfHistory();
+        if (mapInstance) renderMapPolygons();
+        alert('✅ Dati aggiornati!');
+      } catch (err) {
+        alert('Errore importazione: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  function exportCSV() {
+    const rows = [
+      ['Tipo_Record', 'Data', 'Appezzamento', 'Coltura', 'Categoria_Tipologia', 'Prodotto_Gravita', 'Stato_Dose', 'GPS', 'Note', 'Valutazione_Agronomica']
+    ];
+    appState.reports.forEach(r => {
+      rows.push(['SEGNALAZIONE', r.date, r.zoneName, r.crop, r.category, r.severity, r.status, r.gps, r.notes, r.agronomistNote || '']);
+    });
+    appState.logbook.forEach(l => {
+      rows.push(['QUADERNO', l.date, l.zoneName, l.crop, l.type, l.product, l.dose, '', l.notes, '']);
+    });
+    const csv = rows.map(row => row.map(cell => `"${String(cell || '').replace(/"/g, '""')}"`).join(';')).join('\n');
+    downloadBlob('\uFEFF' + csv, `Naturalis_Export_${todayISO()}.csv`, 'text/csv;charset=utf-8;');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    loadState();
+    document.getElementById('lb-date').value = todayISO();
+    document.getElementById('tm-date').value = todayISO();
+    populateAllPlotDropdowns();
+    onReportPlotChange();
+    renderSymptomChips();
+    renderReports();
+    renderTurfSectors();
+    renderTurfHistory();
+    renderLogbook();
+    renderMixProductRows();
+    calcTopdressing();
+    calcTurfIrrigation();
+    updateOpenAlertsBadge();
+    initMap();
+  });
+</script>
+</body>
+</html>
